@@ -1,0 +1,126 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/**
+ * User
+ */
+
+model User {
+  id            Int       @id @default(autoincrement())
+  name          String?
+  email         String?   @unique
+  password      String?
+  mobile        String?
+  role_id       Int?
+  status        Int?      @db.SmallInt
+  created_by    Int?
+  updated_by    Int?
+  created_at    DateTime? @default(now())
+  updated_at    DateTime? @updatedAt
+  deleted_at    DateTime?
+
+  // Relations
+  role       Role?       @relation(fields: [role_id], references: [id], onDelete: SetNull)
+  
+  // Relations to Menu Model
+  createdMenus Menu[] @relation("MenuCreatedBy")
+  updatedMenus Menu[] @relation("MenuUpdatedBy")
+
+  // Relations to Permission Model
+  createdPermissions Permission[] @relation("PermissionCreatedBy")
+  updatedPermissions Permission[] @relation("PermissionUpdatedBy")
+
+  @@map("users")
+}
+
+/**
+ * Role
+ */
+
+model Role {
+  id         Int       @id @default(autoincrement())
+  name       String?
+  status     Int?      @default(1) @db.SmallInt // Default status = 1
+  created_at DateTime? @default(now())
+  updated_at DateTime? @updatedAt
+  deleted_at DateTime?
+
+  // Relation with User
+  users User[]
+
+  @@map("roles")
+}
+
+/**
+ * Menu
+ */
+model Menu {
+  id         Int       @id @default(autoincrement())
+  name       String?
+  slug       String?
+  url        String?
+  parent_id  Int?
+  order_id   Int?
+  icon_code  String?
+  status     Int?      @default(1) @db.SmallInt // Default status = 1
+  created_by Int?
+  updated_by Int?
+  created_at DateTime? @default(now())
+  updated_at DateTime? @updatedAt
+  deleted_at DateTime?
+
+  // Self-referencing relation for parent-child menus
+  parent   Menu?  @relation("MenuToParent", fields: [parent_id], references: [id], onDelete: SetNull)
+  children Menu[] @relation("MenuToParent")
+
+  // Relations with User model for created_by & updated_by
+  createdBy User? @relation("MenuCreatedBy", fields: [created_by], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("MenuUpdatedBy", fields: [updated_by], references: [id], onDelete: SetNull)
+
+  // Relations with Permission model
+  permissions        Permission[] @relation("PermissionToMenu")
+  subMenuPermissions Permission[] @relation("PermissionToSubMenu")
+
+  @@map("menus")
+}
+
+/**
+ * Permission
+ */
+model Permission {
+  id          Int       @id @default(autoincrement())
+  menu_id     Int?
+  sub_menu_id Int?
+  name        String?
+  url         String?
+  guard_name  String?
+  status      Int?      @default(1) @db.SmallInt // Default status = 1
+  created_by  Int?
+  updated_by  Int?
+  created_at  DateTime? @default(now())
+  updated_at  DateTime? @updatedAt
+  deleted_at  DateTime?
+
+  // Relations with User model for created_by & updated_by
+  createdBy User? @relation("PermissionCreatedBy", fields: [created_by], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("PermissionUpdatedBy", fields: [updated_by], references: [id], onDelete: SetNull)
+
+  // Relations with Menu model
+  menu    Menu? @relation("PermissionToMenu", fields: [menu_id], references: [id], onDelete: SetNull)
+  subMenu Menu? @relation("PermissionToSubMenu", fields: [sub_menu_id], references: [id], onDelete: SetNull)
+
+  @@map("permissions")
+}
+
